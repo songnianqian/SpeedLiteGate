@@ -1,10 +1,9 @@
+
 # SpeedLiteGate
 
 **Gated multi-expert Context Reader Transformer — replace the heavy GPT-2 MLP with a pool of lightweight experts and a per-token router.**
 
 SpeedLiteGate is a GPT-2 variant that swaps the standard dense feed-forward block (`E → 4E → E`, ~`4E²` params) for a **pool of small experts** selected per token by a learned gate. Soft routing trains smoothly; hard top-k routing computes only the chosen expert(s) at inference, so you get a much lighter MLP without a proportional hit to perplexity.
-
-> Formerly named **SpeedyGate**. Renamed to emphasize the *smaller-MLP* design.
 
 ---
 
@@ -18,6 +17,12 @@ In GPT-style Transformers the MLP block is the largest and slowest component, an
 - **Simplicity** — a pool of small experts is easier to fit than one large dense block.
 
 Instead of scaling by making embeddings ever wider (GPT-2 → GPT-3 → …), SpeedLiteGate scales by **adding experts and routing smartly**, keeping inference speed roughly flat.
+
+### The hypothesis
+
+Raw parameter count is a weak proxy for inference quality. A smaller — or lower-active-compute — model can match or beat a larger one at inference when the larger model's extra capacity isn't being used productively: through better training, task specialization, or spending compute where it matters instead of running every weight for every token. This isn't universal (on broad knowledge-heavy benchmarks, scale still tends to win), but it holds often enough to be worth building for.
+
+Per-token routing to cheap, specialized experts is designed to exploit exactly this. What sets model capability isn't just stored weight size — it's the depth of computation (the stack of attention-MLP blocks) and how well the active compute is spent. SpeedLiteGate keeps GPT-2's full reasoning depth while cutting the per-token MLP cost, to test a concrete question: **how far can MLP width shrink before quality drops, and can a few cheap routed experts recover what a single dense MLP had?** The results below are early evidence, not a settled answer — that's what the benchmarks are for.
 
 ---
 
@@ -102,7 +107,26 @@ python context_readers_training.py --resume=path/to/checkpoint.pt --soft_routing
 
 ---
 
-## Early results
+## Results (Phase A)
+
+First full epoch on WikiText-103, config `expert_kinds=["mlp2e", "mlpe", "perc2", "perc2"]` (12 layers × 4 experts, perc2 experts SVD-initialized from the HF GPT-2 MLP).
+
+| | SpeedLiteGate (Phase A) | HF GPT-2 (teacher) |
+|---|---|---|
+| Parameters | 112,751,004 | 124,439,808 |
+| Validation perplexity | 40.62 | ~37 (WikiText-103, standard eval) |
+| Validation accuracy | 34.49% | — |
+| Eval tokens | 140,936 | — |
+
+After one epoch, SpeedLiteGate reaches perplexity close to a GPT-2-class baseline with ~9% fewer total parameters — and, more importantly, activating only a subset of experts per token rather than a full dense MLP.
+
+**Caveat on the comparison.** The ~37 baseline is a reported figure; perplexity is highly sensitive to tokenization, stride, and `max_length` (256 here). A fair claim needs the teacher evaluated on the *same* harness — that matched-eval script is on the roadmap, and the teacher is already loaded to make it straightforward.
+
+**Where the efficiency actually is.** Stored checkpoint size is only modestly smaller than GPT-2, because all four experts per layer are saved even though routing runs one at a time. The real win is *active compute per token*, not file size — the honest headline is "GPT-2-class perplexity while activating a fraction of the MLP per token."
+
+---
+
+
 
 These are **early-training observations on WikiText-103**, not final benchmarks — treat them as directional. Reproducible benchmark scripts are on the roadmap.
 
@@ -126,7 +150,7 @@ Observed routing behavior: usage spread across experts while the router explores
 
 ## License
 
-MIT © 2025 Songnian Qian
+MIT © 2026 Songnian Qian
 
 ---
 
@@ -135,11 +159,11 @@ MIT © 2025 Songnian Qian
 If you use this work, please cite:
 
 ```bibtex
-@software{qian_speedlitegate_2025,
+@software{qian_speedlitegate_2026,
   author = {Qian, Songnian},
   title  = {SpeedLiteGate: Gated Multi-Expert Context Reader Transformer},
-  year   = {2025},
-  url    = {https://github.com/<your-username>/SpeedLiteGate}
+  year   = {2026},
+  url    = {https://github.com/songnianqian/SpeedLiteGate}
 }
 ```
 
