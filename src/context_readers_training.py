@@ -1,6 +1,6 @@
 # MIT License
 #
-# Copyright (c) 2025 Songnian Qian
+# Copyright (c) 2026 Songnian Qian
 # Multi-MLP Training Script: Simplified training script for Multi-Layer Perceptron model
 
 import torch

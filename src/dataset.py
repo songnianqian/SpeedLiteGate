@@ -1,3 +1,8 @@
+# MIT License
+#
+# Copyright (c) 2026 Songnian Qian
+# Multi-MLP Model: Multiple MLP blocks with Gating on All Layers
+
 import torch
 from torch.utils.data import Dataset
 from pathlib import Path
