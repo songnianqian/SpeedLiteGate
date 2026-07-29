@@ -27,6 +27,7 @@ Per-token routing to cheap, specialized experts is designed to exploit exactly t
 ---
 
 ## Architecture
+![SpeedLiteGate Architecture](https://github.com/songnianqian/SpeedLiteGate/raw/main/SpeedLiteGate.png)
 
 Each Transformer block keeps GPT-2 style attention and replaces the MLP with a **`MultiMLP` layer**: a set of experts plus a gating network.
 
